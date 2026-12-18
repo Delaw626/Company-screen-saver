@@ -89,7 +89,7 @@
     });
   }
 
-  function fromFolders(day) {
+  function fromApi(day) {
     return api("").then(function (root) {
       var f = root.filter(function (i) { return i.type === "dir" && i.name.toLowerCase() === "images"; })[0];
       if (f) IMG = f.name;
@@ -101,6 +101,33 @@
       return Promise.all(match.map(readFolder)).then(function (lists) { return [].concat.apply([], lists); });
     });
   }
+
+
+  function fromManifest(day) {
+    return fetch("manifest.json?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("no manifest"); return r.json(); })
+      .then(function (m) {
+        IMG = m.root || IMG;
+        var names = Object.keys(m.folders || {});
+        var match = names.filter(function (n) { return inRange(n, day); });
+        if (!match.length) match = names.filter(function (n) { return n.toLowerCase() === "default"; });
+        return Promise.all(match.map(function (name) {
+          var f = m.folders[name], base = IMG + "/" + encodeURIComponent(name) + "/";
+          var msgP = f.message
+            ? fetch(base + encodeURIComponent(f.message) + "?t=" + Date.now())
+                .then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
+            : Promise.resolve("");
+          return msgP.then(function (txt) {
+            var out = [];
+            var lines = txt.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+            if (lines.length) out.push({ headline: lines[0], text: lines.slice(1).join(" ") });
+            (f.images || []).forEach(function (n) { out.push({ image: base + encodeURIComponent(n) }); });
+            return out;
+          });
+        })).then(function (lists) { return [].concat.apply([], lists); });
+      });
+  }
+  function fromFolders(day) { return fromManifest(day).catch(function () { return fromApi(day); }); }
 
   function fromSchedule(cfg, day) {
     var found = [];
