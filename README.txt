@@ -9,3 +9,5 @@ images/     = your promos. One folder per day, or per date range:
 
 Put your pictures in the folder (name them 1.jpg, 2.jpg ... for the order).
 Optional message.txt in the folder: first line = headline, other lines = message.
+
+
