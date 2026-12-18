@@ -73,9 +73,10 @@
       var files = items.filter(function (i) { return i.type === "file"; });
       var imgs = files.filter(function (f) { return isImg(f.name); })
         .sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
-      var hasMsg = files.some(function (f) { return f.name.toLowerCase() === "message.txt"; });
-      var msgP = hasMsg
-        ? fetch("images/" + encodeURIComponent(name) + "/message.txt?t=" + Date.now()).then(function (r) { return r.text(); })
+      var msgFile = files.filter(function (f) { return f.name.toLowerCase() === "message.txt"; })[0];
+      var msgP = msgFile
+        ? fetch("images/" + encodeURIComponent(name) + "/" + encodeURIComponent(msgFile.name) + "?t=" + Date.now())
+            .then(function (r) { return r.ok ? r.text() : ""; }).catch(function () { return ""; })
         : Promise.resolve("");
       return msgP.then(function (txt) {
         var out = [];
